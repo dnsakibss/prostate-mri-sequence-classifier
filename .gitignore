@@ -1,0 +1,6 @@
+.DS_Store
+.ipynb_checkpoints/
+*.pt
+*.pth
+*.zip
+.vercel/

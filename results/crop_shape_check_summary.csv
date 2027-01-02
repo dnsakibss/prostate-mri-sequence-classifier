@@ -1,0 +1,9 @@
+network,trained_on,condition,target,adabn,seeds,macro_f1_original,macro_f1_original_sd,macro_f1_100x100,macro_f1_100x100_sd,macro_f1_change,dwi_recall_original,dwi_recall_original_sd,dwi_recall_100x100,dwi_recall_100x100_sd,dwi_recall_change
+resnet18,NCI,K2,PI-CAI,no,5,0.684,0.017,0.689,0.018,+0.006,0.226,0.024,0.233,0.027,+0.007
+resnet18,NCI,K2,PI-CAI,yes,5,0.776,0.017,0.785,0.015,+0.009,0.517,0.049,0.532,0.052,+0.015
+resnet18,NCI,K2,ProstateX,no,5,0.941,0.030,0.974,0.013,+0.033,0.826,0.093,0.927,0.039,+0.101
+resnet18,NCI,K2,ProstateX,yes,5,0.989,0.007,0.987,0.012,-0.002,0.986,0.012,0.981,0.018,-0.004
+densenet121,NCI,K2,PI-CAI,no,5,0.687,0.038,0.689,0.039,+0.002,0.236,0.066,0.238,0.067,+0.002
+densenet121,NCI,K2,PI-CAI,yes,5,0.776,0.023,0.784,0.023,+0.008,0.531,0.045,0.539,0.049,+0.007
+densenet121,NCI,K2,ProstateX,no,5,0.964,0.046,0.992,0.010,+0.028,0.893,0.143,0.978,0.035,+0.085
+densenet121,NCI,K2,ProstateX,yes,5,0.995,0.003,0.996,0.002,+0.001,0.995,0.004,0.996,0.003,+0.001

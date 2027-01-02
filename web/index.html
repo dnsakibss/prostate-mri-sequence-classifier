@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prostate MRI sequence checker: T2, DWI or ADC</title>
+<meta name="description" content="Open a prostate MRI slice and a ResNet18 model says if it is T2, DWI or ADC. It runs in your browser. For research only.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="icon-48.png" type="image/png" sizes="48x48">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/assistant.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="theme.js"></script>
+<script src="vendor/dicomParser.min.js" defer></script>
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<nav class="top" aria-label="Main">
+  <div>
+    <a class="name" href="#top"><img src="icon.svg" width="34" height="34" alt=""><span>Prostate MRI sequences<small>© 2026 Nazmus Sakib Sami</small></span></a>
+    <ul>
+      <li><a href="#tool">Try it</a></li>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#results">Results</a></li>
+      <li><a href="#limits">Limits</a></li>
+    </ul>
+    <div class="theme" role="group" aria-label="Page colours">
+      <button type="button" data-set="light" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></svg>Bright</button>
+      <button type="button" data-set="dark" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>Dark</button>
+    </div>
+  </div>
+</nav>
+
+<header id="top">
+  <h1>Which prostate MRI sequence is this?</h1>
+  <p>Open a slice and the model says if it is T2, DWI or ADC. It does not look for cancer, and it is for research only.</p>
+</header>
+
+<main>
+<section class="tool" aria-label="Sequence checker" id="tool">
+  <div class="sources">
+    <button type="button" id="pick">Choose files</button>
+    <button type="button" id="examples" class="quiet" hidden>Back to the examples</button>
+    <input type="file" id="file" multiple hidden>
+    <p>DICOM, MHA, PNG or JPG. You can also drop files here. They stay on your device.</p>
+  </div>
+
+  <div class="film">
+    <canvas id="film" role="img" aria-label="No image yet"></canvas>
+    <p class="mark tl" id="m-tl"></p><p class="mark tr" id="m-tr"></p><p class="mark bl" id="m-bl"></p>
+  </div>
+
+  <div class="panel">
+    <div id="answer" class="answer" aria-live="polite">
+      <p class="lead" id="lead">Getting ready</p>
+      <p id="sub"></p>
+      <button type="button" id="run" disabled>Check these images</button>
+      <progress id="bar" max="1" hidden></progress>
+    </div>
+    <dl class="scores" id="scores" hidden></dl>
+    <div class="notes" id="notes" aria-live="polite"></div>
+    <table class="rates" id="rates" hidden></table>
+    <form class="settings" id="settings">
+      <label id="width-row" hidden>Image width in mm
+        <span class="pair"><input type="range" id="width" min="60" max="500" step="1" value="200"><input type="number" id="width-n" min="60" max="500" step="1" value="200" aria-label="Image width in mm, exact number"></span>
+        <small id="width-help"></small>
+      </label>
+      <label>Scanner adjustment (AdaBN)
+        <select id="setting"></select>
+        <small id="setting-help"></small>
+      </label>
+      <label class="check"><input type="checkbox" id="compare"> Also ask the baseline model</label>
+    </form>
+  </div>
+
+  <div class="strip" id="strip" aria-label="Slices"></div>
+</section>
+
+<section class="text band" id="how">
+  <h2>What happens to your image</h2>
+  <ol>
+    <li><b>It is cut to the centre.</b> The model looks only at a 100 mm wide area in the centre, drawn in yellow, where the prostate normally is. This reduces differences in how large an area each scanner shows. If the image is not square, the height of the area can differ from 100 mm, as it did in our tests.</li>
+    <li><b>A ResNet18 network reads it.</b> It learned from NCI Prostate-MRI: 26 patients from one hospital in the United States, split into training, validation and test groups. It gives a score for each of the three sequences.</li>
+    <li><b>It can adjust to a new scanner.</b> AdaBN measures the average signal and its spread inside the network for the new images. It needs no labels, and the network's weights do not change.</li>
+  </ol>
+</section>
+
+<section class="text" id="results">
+  <h2>How well it works</h2>
+  <p>We tested on two datasets from other hospitals. The improved model uses the 100 mm crop, zoom augmentation and AdaBN. The baseline uses none of these. Each number is the mean of five training runs, with the standard deviation (±) where space allows. "Found" is the share of slices of that type that the model names correctly.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Results table">
+  <table>
+    <thead><tr><th scope="col">Test data</th><th scope="col">Model</th><th scope="col">Macro-F1</th><th scope="col">T2 found</th><th scope="col">DWI found</th><th scope="col">ADC found</th></tr></thead>
+    <tbody>
+      <tr><th scope="row" rowspan="2">PI-CAI<br><small>150 patients</small></th><td>Baseline</td><td>0.621<span class="sd"> ± 0.022</span></td><td>0.854</td><td>0.247<span class="sd"> ± 0.004</span></td><td>0.870</td></tr>
+      <tr class="win"><td>Improved</td><td>0.775<span class="sd"> ± 0.017</span></td><td>0.946</td><td>0.515<span class="sd"> ± 0.048</span></td><td>0.890</td></tr>
+      <tr><th scope="row" rowspan="2">ProstateX<br><small>100 patients</small></th><td>Baseline</td><td>0.862<span class="sd"> ± 0.092</span></td><td>1.000</td><td>0.770<span class="sd"> ± 0.149</span></td><td>0.779</td></tr>
+      <tr class="win"><td>Improved</td><td>0.989<span class="sd"> ± 0.007</span></td><td>0.991</td><td>0.987<span class="sd"> ± 0.011</span></td><td>0.989</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>So on PI-CAI the improved model still misses about half of the DWI slices. It mostly calls them ADC. This website runs one of the five improved models, so the numbers beside an answer differ a little from this table.</p>
+  <p><b>Does the shape of the crop matter?</b> In our tests the crop was always 100 mm wide, but 83 to 152 mm tall when a slice was not square. We tested the same models again with an exact 100 × 100 mm crop. With AdaBN the macro-F1 hardly changed (+0.009 on PI-CAI and −0.002 on ProstateX). Without AdaBN the model found more DWI slices on ProstateX (0.927 instead of 0.826). This website uses the original crop, because its AdaBN statistics and test scores were measured with it.</p>
+  <figure>
+    <a href="figures/Fig13_second_network.png"><img src="figures/Fig13_second_network.png" width="3000" height="1920" loading="lazy" alt="Dot plots of macro-F1 and DWI recall for eight training conditions, two networks, with and without AdaBN. AdaBN raises DWI recall on PI-CAI in every condition."></a>
+    <figcaption>All eight training conditions with two networks. This site uses ResNet18: K2 is the improved model and A is the baseline. The dots are single training runs. Open the picture to see it larger.</figcaption>
+  </figure>
+</section>
+
+<section class="text band" id="limits">
+  <h2>What it cannot do</h2>
+  <ul>
+    <li>It does not find, grade or rule out cancer. Do not use it for patient care.</li>
+    <li>It knows only axial T2, high b-value DWI and ADC. Any other picture still gets one of these three answers.</li>
+    <li>The percentage is the model's own confidence. It can be high and still be wrong.</li>
+    <li>It was tested on only two public datasets from other hospitals. Your scanner may be different.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p><b>Study.</b> A Controlled Study of Why Prostate MRI Sequence Classifiers Confuse DWI and ADC Across Datasets. Nazmus Sakib Sami, Kanij Fatima Bushra, Afroza Amin, Raiyan Yusuf and S M Abdullah Shafi, Department of Computer Science, American International University-Bangladesh. The paper is not published yet.</p>
+  <p><b>Images.</b> Training data: <a href="https://doi.org/10.7937/K9/TCIA.2016.6046GUDv">NCI Prostate-MRI</a> (Choyke et al., CC BY 3.0). Test data and example images: <a href="https://doi.org/10.5281/zenodo.6624726">PI-CAI</a> (Saha et al., CC BY-NC 4.0) and <a href="https://doi.org/10.7937/K9TCIA.2017.MURS5CL">ProstateX</a> (Litjens et al., CC BY 3.0). The example patients were chosen at random. Their images were resized to 128 × 128 pixels and their brightness was scaled.</p>
+  <p><b>Software.</b> ONNX Runtime Web, dicomParser and the Assistant typeface.</p>
+  <p class="copy">© 2026 Nazmus Sakib Sami. The MRI images and the software listed here belong to their own owners.</p>
+</footer>
+</body>
+</html>
